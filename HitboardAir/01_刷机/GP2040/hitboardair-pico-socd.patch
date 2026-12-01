@@ -1,0 +1,35 @@
+diff --git a/configs/Pico/BoardConfig.h b/configs/Pico/BoardConfig.h
+index ca2029f..32ac7ed 100644
+--- a/configs/Pico/BoardConfig.h
++++ b/configs/Pico/BoardConfig.h
+@@ -25,6 +25,7 @@
+ #define GPIO_PIN_11 GpioAction::BUTTON_PRESS_B4     // B4     | Y      | X       | Triangle | 4      | P2     |
+ #define GPIO_PIN_12 GpioAction::BUTTON_PRESS_R1     // R1     | RB     | R       | R1       | 6      | P3     |
+ #define GPIO_PIN_13 GpioAction::BUTTON_PRESS_L1     // L1     | LB     | L       | L1       | 5      | P4     |
++#define GPIO_PIN_14 GpioAction::BUTTON_PRESS_UP     // UP     | UP     | UP      | UP     | UP     | UP     |
+ #define GPIO_PIN_16 GpioAction::BUTTON_PRESS_S1     // S1     | Back   | Minus   | Select   | 9      | Coin   |
+ #define GPIO_PIN_17 GpioAction::BUTTON_PRESS_S2     // S2     | Start  | Plus    | Start    | 10     | Start  |
+ #define GPIO_PIN_18 GpioAction::BUTTON_PRESS_L3     // L3     | LS     | LS      | L3       | 11     | LS     |
+@@ -62,7 +63,6 @@
+ #define KEY_BUTTON_FN   -1                    // Hotkey Function                                        |
+ 
+ #define TURBO_ENABLED 1
+-#define GPIO_PIN_14 GpioAction::BUTTON_PRESS_TURBO
+ #define TURBO_LED_PIN 15
+ 
+ #define BOARD_LEDS_PIN 28
+diff --git a/src/gamepad.cpp b/src/gamepad.cpp
+index 0804453..1b09f3a 100644
+--- a/src/gamepad.cpp
++++ b/src/gamepad.cpp
+@@ -106,10 +106,6 @@ void Gamepad::setup()
+ 		if (mapButtonR3->buttonMask & mapInfo.customButtonMask)	mapButtonR3->pinMask |= 1 << pin;
+ 		if (mapButtonA1->buttonMask & mapInfo.customButtonMask)	mapButtonA1->pinMask |= 1 << pin;
+ 		if (mapButtonA2->buttonMask & mapInfo.customButtonMask)	mapButtonA2->pinMask |= 1 << pin;
+-		if (mapDigitalUp->buttonMask & mapInfo.customDpadMask)	mapDigitalUp->pinMask |= 1 << pin;
+-		if (mapDigitalDown->buttonMask & mapInfo.customDpadMask)	mapDigitalDown->pinMask |= 1 << pin;
+-		if (mapDigitalLeft->buttonMask & mapInfo.customDpadMask)	mapDigitalLeft->pinMask |= 1 << pin;
+-		if (mapDigitalRight->buttonMask & mapInfo.customDpadMask)	mapDigitalRight->pinMask |= 1 << pin;
+ 	};
+ 
+ 	for (Pin_t pin = 0; pin < (Pin_t)NUM_BANK0_GPIOS; pin++)

@@ -1,0 +1,8 @@
+# Hitboard Air 固件
+
+用于 Hitboard Air 改装的 Pico 和 ESP32-S3 固件。整机项目源自 [vivijie/Hitboard](https://github.com/vivijie/Hitboard)。
+
+| 开发板 | 固件 | 说明 |
+| --- | --- | --- |
+| Raspberry Pi Pico RP2040 | [GP2040-CE SOCD 修复版](./HitboardAir/01_刷机/GP2040/GP2040-CE_0.7.12_HitboardAir_Pico_SOCD.uf2) | [刷机、源码补丁与重建](./HitboardAir/01_刷机/GP2040/README.md) |
+| ESP32-S3-N16R8 | [蓝牙全磁轴版](./HitboardAir/蓝牙全磁轴版/firmware/HitboardAir-S3-N16R8.bin) | [刷写、校准与源码构建](./HitboardAir/蓝牙全磁轴版/firmware/刷写与校准.md) |
