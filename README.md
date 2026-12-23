@@ -1,14 +1,27 @@
-# Hitboard Air 固件
+# Hitbox 磁轴无线版
 
-用于 Hitboard Air 改装的 Pico 和 ESP32-S3 固件。整机项目源自 [vivijie/Hitboard](https://github.com/vivijie/Hitboard)。
+一把用磁轴的 hitbox 手柄，配一个插在电脑上的接收器。手柄拿在手里走 2.4 GHz 无线，磁吸到接收器上走触点直连并充电，电脑始终只看到一个手柄。
 
-| 开发板 | 固件 | 说明 |
-| --- | --- | --- |
-| Raspberry Pi Pico RP2040 | [GP2040-CE SOCD 修复版](./HitboardAir/01_刷机/GP2040/GP2040-CE_0.7.12_HitboardAir_Pico_SOCD.uf2) | [刷机、源码补丁与重建](./HitboardAir/01_刷机/GP2040/README.md) |
-| ESP32-S3-N16R8 | [蓝牙全磁轴版](./HitboardAir/蓝牙全磁轴版/firmware/HitboardAir-S3-N16R8.bin) | [刷写、校准与源码构建](./HitboardAir/蓝牙全磁轴版/firmware/刷写与校准.md) |
+![整件版外观](外壳/整件版_P1P/渲染图/外观.png)
 
-## 3D 打印补件
+> **状态：还没有做出实物。** 两份固件编译通过，按键和切换逻辑通过了电脑上的模拟测试，但没有在真机上运行过。外壳没有试印，也没有做强度测试。延迟、续航和充电数据都是估算。请先按说明小范围试做，再批量打印和焊接。
 
-[对称磁吸快拆版左上功能键小板](./HitboardAir/02_3D_Files/对称版_磁吸快拆/README.md)适配 6 × 6 × 4.3 mm 轻触开关。两颗开关各有独立底托，中间留有焊线通道。
+## 从哪里开始
 
-[对称磁吸快拆版机械轴 04 齐平半球上框](./HitboardAir/02_3D_Files/对称版_磁吸快拆/04_齐平半球上框.md)提供硬朗、圆润整件和 A1 mini 分体打印件。
+1. 选外壳：[整件版](外壳/整件版_P1P/README.md)适合 P1P 这类 256 mm 打印机，[分体版](外壳/分体版_A1mini/README.md)适合 A1 mini。先打印说明里的三件试装。
+2. 买料、接线：看[制作说明](制作说明.md)和[接线图](接线/接线图.pdf)。
+3. 刷机、配对、校准：见[制作说明的“刷机”一节](制作说明.md#刷机)。
+4. 第一次通电前，照[真机验证顺序](制作说明.md#真机验证顺序)逐步检查。
+
+## 目录
+
+| 位置 | 内容 |
+| --- | --- |
+| [制作说明.md](制作说明.md) | 物料、接线、刷机、校准、已知限制 |
+| [firmware/](firmware) | 手柄和接收器的固件源码与测试，PlatformIO 工程 |
+| [firmware/bin/](firmware/bin) | 编译好的固件：`controller.bin` 是手柄，`receiver.bin` 是接收器 |
+| [外壳/](外壳) | 整件版和分体版的 STL、传感器坐标表、渲染图 |
+| [接线/](接线) | 接线图 PDF 和生成它的脚本 |
+| [历史遗留/](历史遗留/README.md) | 旧版 Pico 固件、蓝牙固件和打印件，只作存档 |
+
+主控是两块 ESP32-S3，磁轴是凯华星磁 mini。旧版项目源自 [vivijie/Hitboard](https://github.com/vivijie/Hitboard)。
