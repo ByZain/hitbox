@@ -23,11 +23,12 @@ constexpr uint8_t kStart = 6;
 constexpr uint16_t kBatteryLow = 3400, kBatteryPresent = 2500;
 
 struct Settings {
-    uint16_t version = 2;
+    uint16_t version = 3;
     uint8_t rapid = 0;         // Percent of travel, 0 = fixed actuation point
     uint8_t oversample = 1;    // Reads averaged per key
     uint8_t sleepMinutes = 10; // 0 = never
     uint8_t eco = 0;           // 1 = the radio listens only part of the time
+    uint8_t secondUp = 1;      // 0 = the right-thumb Up key does nothing
     KeyConfig keys[kHall];
 };
 
@@ -54,14 +55,12 @@ String output;
 // Channels follow the physical key order, left to right. Change them with `map` without reflashing.
 void defaultSettings() {
     settings = Settings();
-    constexpr uint8_t left[] = {Left, Down, Right, Up, 11};               // left down right up l3
-    constexpr uint8_t right[] = {3, 4, 6, 5, 1, 2, 8, 7, 13, 12};         // x y rb lb / a b rt lt / a1 r3
-    for (unsigned i = 0; i < sizeof(left); ++i) settings.keys[i].function = left[i];
-    for (unsigned i = 0; i < sizeof(right); ++i) settings.keys[kAddresses + i].function = right[i];
+    for (unsigned i = 0; i < sizeof(kLeftDefaults); ++i) settings.keys[i].function = kLeftDefaults[i];
+    for (unsigned i = 0; i < sizeof(kRightDefaults); ++i) settings.keys[kAddresses + i].function = kRightDefaults[i];
 }
 
 bool valid(const Settings& s) {
-    if (s.version != 2 || s.eco > 1 || s.rapid > 50 || s.oversample < 1 || s.oversample > 4) return false;
+    if (s.version != 3 || s.eco > 1 || s.secondUp > 1 || s.rapid > 50 || s.oversample < 1 || s.oversample > 4) return false;
     for (const auto& key : s.keys)
         if (key.function >= FunctionCount || key.point < 10 || key.point > 90) return false;
     return true;
@@ -152,16 +151,17 @@ void print(const char* format, ...) {
 void status() {
     print("dock=%s radio=%s channel=%u battery=%umV scan=%luus\n", docked ? "wired" : "no",
           millis() - deliveredAt < 100 && deliveredAt ? "ok" : "no", pairing.channel, batteryMv, (unsigned long)scanMicros);
-    print("rapid=%u%% avg=%u sleep=%umin eco=%u mode=%s\n", settings.rapid, settings.oversample, settings.sleepMinutes, settings.eco,
+    print("rapid=%u%% avg=%u sleep=%umin eco=%u up2=%u mode=%s\n", settings.rapid, settings.oversample, settings.sleepMinutes, settings.eco, settings.secondUp,
           calibrating ? "calibrating" : "play");
     for (unsigned i = 0; i < kHall; ++i) {
         const auto& key = settings.keys[i];
         if (key.function != None)
-            print("%u:%s point=%u%% %s\n", i, kFunctionNames[key.function], key.point, calibrated(key) ? "ok" : "NOT CALIBRATED");
+            print("%u:%s point=%u%% %s%s\n", i, kFunctionNames[key.function], key.point, calibrated(key) ? "ok" : "NOT CALIBRATED",
+                  enabled(i, key, settings.secondUp) ? "" : " OFF");
     }
 }
 void help() {
-    print("status | raw | rest | press N | map N name | point N 10..90 | rapid 0..50 | avg 1..4 | sleep 0..240 | eco 0|1\n");
+    print("status | raw | rest | press N | map N name | point N 10..90 | rapid 0..50 | avg 1..4 | sleep 0..240 | eco 0|1 | up2 0|1\n");
     print("save | reload | defaults   (N: 0-15 left half, 16-31 right half)\nnames:");
     for (auto name : kFunctionNames) print(" %s", name);
     print("\n");
@@ -224,6 +224,9 @@ void command(char* line) {
         settings.eco = uint8_t(n);
         applyEco();
         print("eco=%d. Send save.\n", n);
+    } else if (!strcmp(name, "up2") && (n == 0 || n == 1)) {
+        settings.secondUp = uint8_t(n);
+        print("up2=%d. Send save.\n", n);
     } else if (!strcmp(name, "save")) {
         if (!storeReady || store.putBytes("keys", &settings, sizeof(settings)) != sizeof(settings)) {
             print("Save failed. Settings are only in memory.\n");
@@ -350,7 +353,8 @@ Report readKeys(uint32_t now) {
     if (calibrating) return Report();
     scan(settings.oversample);
     for (unsigned i = 0; i < kHall; ++i)
-        if (keyStates[i].update(settings.keys[i], samples[i], settings.rapid)) functions |= 1UL << settings.keys[i].function;
+        if (keyStates[i].update(settings.keys[i], samples[i], settings.rapid) && enabled(i, settings.keys[i], settings.secondUp))
+            functions |= 1UL << settings.keys[i].function;
     return makeReport(functions);
 }
 }  // namespace

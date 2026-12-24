@@ -154,7 +154,29 @@ static void testSwitching(double radioLoss, bool bounce) {
     CHECK(worst < (radioLoss > 0.1 ? 50u : 25u));
 }
 
+static void testUpKeys() {
+    KeyConfig keys[kHall];
+    for (unsigned i = 0; i < sizeof(kLeftDefaults); ++i) keys[i].function = kLeftDefaults[i];
+    for (unsigned i = 0; i < sizeof(kRightDefaults); ++i) keys[kAddresses + i].function = kRightDefaults[i];
+    auto hat = [&](std::initializer_list<unsigned> held, bool secondUp) {
+        uint32_t functions = 0;
+        for (unsigned i : held)
+            if (enabled(i, keys[i], secondUp)) functions |= 1UL << keys[i].function;
+        return makeReport(functions).hat;
+    };
+    CHECK(keys[kSecondUp].function == Up);
+    CHECK(hat({3}, true) == 0 && hat({kSecondUp}, true) == 0 && hat({3, kSecondUp}, true) == 0);
+    CHECK(hat({1, kSecondUp}, true) == 8);  // Down and Up cancel out
+    CHECK(hat({2, kSecondUp}, true) == 1);  // Up-right
+    CHECK(hat({3}, false) == 0 && hat({kSecondUp}, false) == 8 && hat({1, kSecondUp}, false) == 4);
+    keys[kSecondUp].function = 13;          // Remapped, so the switch no longer applies
+    CHECK(enabled(kSecondUp, keys[kSecondUp], false));
+    // LP and LK together, the main one-finger input
+    CHECK(makeReport(1UL << keys[16].function | 1UL << keys[20].function).buttons == (1 << 2 | 1 << 0));
+}
+
 int main() {
+    testUpKeys();
     testReport();
     testKeys();
     testFraming();

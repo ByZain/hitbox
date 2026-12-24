@@ -67,13 +67,13 @@ class Page:
 def power():
     p = Page("图 1 · 手柄：电源与磁吸口", "先焊这一页。电池最后接。黑色接地符号全部连在一起，同色圆标签同名即相连。")
     d = p.box(60, 150, 150, 330, "磁吸口", right=[("1  5V", 80), ("2  DET", 130), ("3  接收器发", 180), ("4  接收器收", 230), ("5  GND", 290)], sub="手柄侧 平触点")
-    c = p.box(470, 130, 230, 290, "充电板 bq24074", left=[("IN +5V", 100), ("GND ", 170)],
+    c = p.box(470, 130, 230, 290, "充电板 bq24074", left=[("VBUS", 100), ("GND ", 170)],
               right=[("OUT", 100), ("GND", 160), ("BAT +", 215), ("BAT −", 260)], sub="输入限流设为 500 mA")
-    s = p.box(810, 190, 120, 80, "电源开关", left=[("1", 40)], right=[("2", 40)])
+    s = p.box(810, 190, 120, 80, "电源开关", left=[("2 中间", 40)], right=[("1", 40)])
     m = p.box(1090, 130, 250, 520, "ESP32-S3-Zero", left=[("5V", 100), ("GND", 160), ("GPIO4", 300), ("GPIO7", 370), ("GPIO9", 430), ("GPIO8", 480)], sub="手柄主控")
     b = p.box(800, 460, 150, 110, "电池 3.7 V", left=[("+", 55), ("−", 90)], sub="必须带保护板")
     y = d["1  5V"][1]
-    p.wire([d["1  5V"], c["IN +5V"]], RED)
+    p.wire([d["1  5V"], c["VBUS"]], RED)
     p.text(300, y - 10, "粗线", "s")
     p.gnd(d["5  GND"][0] + 30, d["5  GND"][1]); p.wire([d["5  GND"], (240, d["5  GND"][1])], BLACK)
     p.wire([c["GND "], (440, 300)], BLACK); p.gnd(440, 300)
@@ -81,7 +81,7 @@ def power():
     y = d["2  DET"][1]
     p.wire([d["2  DET"], (370, y)], BROWN); p.part(300, y, "10k"); p.gnd(370, y)
     # output path
-    p.wire([c["OUT"], s["1"]], RED); p.wire([s["2"], m["5V"]], RED)
+    p.wire([c["OUT"], s["2 中间"]], RED); p.wire([s["1"], m["5V"]], RED)
     p.wire([c["GND"], (730, 290)], BLACK); p.gnd(730, 290)
     p.wire([m["GND"], (1060, 290)], BLACK); p.gnd(1060, 290)
     p.wire([c["BAT +"], (770, 345), (770, 515), b["+"]], ORANGE)
@@ -98,7 +98,7 @@ def power():
     p.wire([d["4  接收器收"], (340, 380), (340, 830), (1040, 830), (1040, 710), (1078, 710), (1078, 610), m["GPIO8"]], TEAL)
     p.part(560, 830, "1k")
     p.lines(60, 885, ["· 磁吸口从手柄上方看：触点 1（5V）在最右的宽槽侧，触点 5（GND）在最左的窄槽侧。",
-                      "· 充电板设成 500 mA：EN1 = 高，EN2 = 低。Adafruit 4755 出厂是另一档，要改板上 EN1、EN2 跳线。两个都为高会停止充电。",
+                      "· 充电板设成 500 mA：Adafruit 4755 背面的 EN1 焊到 High，EN2 焊到 Low。两个都接 High 会停止充电。",
                       "· 手柄 USB-C 只用于刷机。插之前先关电源开关，并离开接收器。"])
     p.lines(1090, 690, ["5V、OUT 和电源 GND：26 AWG 硅胶线", "电池：用它自带的引线", "其余：30 AWG 细线"], cls="s")
     return p
@@ -235,8 +235,8 @@ def checklist():
 
 
 pages = [power(), signals(),
-         halls("图 3 · 左半 5 个磁轴", "每颗霍尔接法完全一样，只有通道号不同。", ["LEFT", "DOWN", "RIGHT", "UP", "L3"], 0),
-         halls("图 4 · 右半 10 个磁轴", "接到右半那片 4067。上排 C0～C3，下排 C4～C7，右拇指 C8、C9。", ["X", "Y", "RB", "LB", "A", "B", "RT", "LT", "A1", "R3"], 16),
+         halls("图 3 · 左半 4 个磁轴", "每颗霍尔接法完全一样，只有通道号不同。", ["LEFT", "DOWN", "RIGHT", "UP"], 0),
+         halls("图 4 · 右半 9 个磁轴", "接到右半那片 4067。上排 C0～C3，下排 C4～C7，右拇指的第二个“上”键 UP2 是 C8。", ["X", "Y", "RB", "LB", "A", "B", "RT", "LT", "UP2"], 16),
          receiver(), checklist()]
 style = """@page{size:A4 landscape;margin:6mm}body{margin:0;background:#fff}section{break-after:page}section:last-child{break-after:auto}
 svg{width:285mm;height:197mm;display:block}text{font-family:'PingFang SC','Microsoft YaHei','WenQuanYi Zen Hei',sans-serif}

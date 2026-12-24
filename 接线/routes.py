@@ -1,23 +1,23 @@
 """Draws the wire routes to scale, seen from above. Usage, from this folder:
-python3 routes.py OUT.html ../外壳/整件版_P1P/传感器坐标.csv ../外壳/分体版_A1mini/传感器坐标.csv routes.json"""
+python3 routes.py OUT.html ../街霸6外壳/整件版_P1P/传感器坐标.csv ../街霸6外壳/分体版_A1mini/传感器坐标.csv routes.json"""
 import csv
 import json
 import sys
 from draw import BLUE, BROWN, GREEN, ORANGE, PURPLE, RED, Page, style
 
 DARK = "#7f1d1d"
-LEFT_KEYS = ["LEFT", "DOWN", "RIGHT", "UP", "L3"]
-RIGHT_KEYS = ["X", "Y", "RB", "LB", "A", "B", "RT", "LT", "A1", "R3"]
+LEFT_KEYS = ["LEFT", "DOWN", "RIGHT", "UP"]
+RIGHT_KEYS = ["X", "Y", "RB", "LB", "A", "B", "RT", "LT", "UP2"]
 S = 4.4
 
 # Boxes are x0, x1, y0, y1 in mm from the case centre, Y towards the back.
 VERSIONS = [
     dict(name="整件版", width=260, mcu=(-127.2, -102.4, -34.8, -16.2), left=(-87.2, -67.2, -46.9, -4.9),
-         right=(93, 113, -46.9, -4.9), charger=(54, 90, -47, -17), battery=(-56.8, 27.8, -20.7, 39.8),
-         dock=44, switch=8, buttons=(-92, -78, -64), antenna=(-104.4, -102.4, -34.8, -16.2), seam=False),
+         right=(97.7, 117.7, -46.9, -4.9), charger=(55.2, 93.3, -47.5, -14.5), battery=(-56.8, 27.8, -20.7, 39.8),
+         dock=46, switch=-42, buttons=(-17.5, -5.5, 6.5), antenna=(-104.4, -102.4, -34.8, -16.2), seam=False),
     dict(name="分体版", width=296, mcu=(-140.8, -122.2, 21.7, 46.5), left=(-91, -71, -46.9, -4.9),
-         right=(106, 126, -46.9, -4.9), charger=(67, 103, -47, -17), battery=(-53.5, 42.3, -20.7, 39.8),
-         dock=56.2, switch=22, buttons=(-90.5, -76.5, -62.5), antenna=(-140.8, -122.2, 21.7, 23.7), seam=True),
+         right=(114, 134, -46.9, -4.9), charger=(70.4, 108.5, -47.5, -14.5), battery=(-53.5, 42.3, -20.7, 39.8),
+         dock=56.2, switch=22, buttons=(-43.5, -31.5, -19.5), antenna=(-140.8, -122.2, 21.7, 23.7), seam=True),
 ]
 
 
@@ -36,8 +36,9 @@ class Plan(Page):
         self.rect(v["antenna"], "", "#d62828", 0)
         self.rect((v["dock"] - 13, v["dock"] + 13, 43, 50), "磁吸口", "#fde8e8")
         self.rect((v["switch"] - 6, v["switch"] + 6, 43, 50), "开关", "#fde8e8")
-        for x, label in zip(v["buttons"], ("功能键", "", "")):
-            self.rect((x - 4, x + 4, 34, 42), "", "#eee")
+        for x, label in zip(v["buttons"], ("Select", "Start", "Home")):
+            self.rect((x - 4, x + 4, 40, 47), "", "#eee")
+            self.text(*self.at((x, 51.5)), label, "s", "#444", "middle")
         for name, (x, y) in sensors.items():
             px, py = self.at((x, y))
             self.items.append(f'<rect x="{px - 7}" y="{py - 5}" width="14" height="10" rx="2" fill="#15803d"/>')
@@ -72,7 +73,7 @@ def power(v, sensors, routes):
     p = Plan(f"{v['name']} · 走线 A：电源和主控线束", "从上往下看，按比例绘制，图的下方靠近玩家。先铺这一层。", v, sensors)
     for points, (color, width, shift) in zip(routes, BUNDLES):
         p.lane(points, color, width, shift)
-    rows = [(RED, "磁吸口 1、5 → 充电板 IN；电源开关 → 主控 5V。每段都带一根 GND。"),
+    rows = [(RED, "磁吸口 1、5 → 充电板 VBUS、GND；电源开关 → 主控 5V。每段都带一根 GND。"),
             (DARK, "充电板 OUT → 电源开关。"),
             (ORANGE, "电池两根粗线 → 充电板 BAT+、BAT−。最后接。"),
             (BLUE, "主线束：右 4067 的 S0～S3、SIG、3V3、H3V3、GND，共 8 根。左 4067 从旁边并进来，它的 SIG 单独一根。"),
@@ -81,12 +82,15 @@ def power(v, sensors, routes):
     for i, (color, label) in enumerate(rows):
         p.wire([(60, 622 + i * 28), (100, 622 + i * 28)], color, 6); p.text(114, 628 + i * 28, label)
     notes = ["· 电池上方只有 1.6 mm，不要走线。电池四周不留尖锐焊点。",
-             "· 开关的两组线从磁吸触点座下方穿过，那里只有 3.5 mm 高。用 26 AWG 软线，一根挨一根平铺。",
              "· 红条是主控的天线端，周围 15 mm 内只留焊到主控脚上的线，多余的线不要塞在那里。",
              "· SIG 模拟线与一根 GND 绞在一起，尽量不紧贴 S0～S3。每根线多留 30 mm，方便翻开维修。",
-             "· 100k、68k 分压电阻焊在主控这一端；DET 的 10k 焊在磁吸口这一端。"]
-    if not v["seam"]:
-        notes.insert(2, "· 电池左侧竖缝只有 5.2 mm 宽、6.2 mm 高，三束线要上下叠放，不要套热缩管。先放几根线试一下再全部焊。")
+             "· 100k、68k 分压电阻焊在主控这一端；DET 的 10k 焊在磁吸口这一端。",
+             "· 充电板正面朝上，USB-C 朝右，电池插座朝左，一排焊盘朝后。从右往左数，第 1 个是 VBUS，第 8 个是 OUT。"]
+    if v["seam"]:
+        notes.insert(1, "· 开关的两组线从磁吸触点座下方穿过，那里只有 3.5 mm 高。用 26 AWG 软线，一根挨一根平铺。")
+    else:
+        notes.insert(1, "· 电池左侧竖缝只有 5.2 mm 宽、6.2 mm 高，最多有三束线并行，要上下叠放，不要套热缩管。先放几根线试一下再全部焊。")
+        notes.insert(2, "· 开关的两组线和功能键的线，从电池后侧挡筋的缺口（左后角）穿到竖缝里。")
     p.lines(60, 806, notes, 25)
     return p
 
@@ -110,7 +114,7 @@ def signals(v, sensors):
         x, y = sensors[key]
         if y <= -20:
             q, front = front * 1.6, front + 1
-            p.lane([(x, y), (x, -25 - q), (lane_x - q, -25 - q), (lane_x - q, -14.4 - q * 0.8), (v["right"][0], -14.4 - q * 0.8)], GREEN, 2.6)
+            p.lane([(x, y), (x, -25 - q), (lane_x - q, -25 - q), (lane_x - q, -13.3 - q * 0.5), (v["right"][0], -13.3 - q * 0.5)], GREEN, 2.6)
         elif y <= -4:
             p.lane([(x, y), (v["right"][0], y)], GREEN, 2.6)
     p.names()

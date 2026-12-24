@@ -24,6 +24,11 @@ inline int functionByName(const char* name) {
     return -1;
 }
 
+// Default key functions by multiplexer channel, C0 upwards.
+constexpr uint8_t kLeftDefaults[] = {Left, Down, Right, Up};
+constexpr uint8_t kRightDefaults[] = {3, 4, 6, 5, 1, 2, 8, 7, Up};  // x y rb lb / a b rt lt / right thumb
+constexpr unsigned kSecondUp = kAddresses + 8;                      // The right-thumb key
+
 struct KeyConfig {
     uint16_t rest = 0, bottom = 0;
     uint8_t function = None;
@@ -39,6 +44,11 @@ inline bool calibrated(const KeyConfig& key) {
 inline int travel(const KeyConfig& key, int sample) {
     const int t = (sample - int(key.rest)) * 1000 / (int(key.bottom) - int(key.rest));
     return t < 0 ? 0 : t > 1000 ? 1000 : t;
+}
+
+// Tournament rules may forbid two keys for one direction, so the right-thumb Up can be switched off.
+inline bool enabled(unsigned index, const KeyConfig& key, bool secondUp) {
+    return secondUp || index != kSecondUp || key.function != Up;
 }
 
 struct KeyState {
