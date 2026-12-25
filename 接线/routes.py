@@ -13,10 +13,12 @@ S = 4.4
 # Boxes are x0, x1, y0, y1 in mm from the case centre, Y towards the back.
 VERSIONS = [
     dict(name="整件版", width=260, mcu=(-127.2, -102.4, -34.8, -16.2), left=(-87.2, -67.2, -46.9, -4.9),
-         right=(97.7, 117.7, -46.9, -4.9), charger=(55.2, 93.3, -47.5, -14.5), battery=(-56.8, 27.8, -20.7, 39.8),
+         right=(46.3, 88.3, -46.9, -26.9), charger=(91.3, 126.6, -35.2, -19.2), diode=(72.8, 84.8, -24.6, -15.6), plug=(48, 70, -24.9, -16.9),
+         magnets=[(-117, -4), (-96.6, -9.5), (-13, -37), (58, -37), (78, -37)], battery=(-56.8, 27.8, -20.7, 39.8),
          dock=46, switch=-42, buttons=(-17.5, -5.5, 6.5), antenna=(-104.4, -102.4, -34.8, -16.2), seam=False),
     dict(name="分体版", width=296, mcu=(-140.8, -122.2, 21.7, 46.5), left=(-91, -71, -46.9, -4.9),
-         right=(114, 134, -46.9, -4.9), charger=(70.4, 108.5, -47.5, -14.5), battery=(-53.5, 42.3, -20.7, 39.8),
+         right=(64, 106, -46.9, -26.9), charger=(109.3, 144.6, -35.2, -19.2), diode=(91, 103, -24.6, -15.6), plug=(66, 88, -24.9, -16.9),
+         magnets=[(-130, -27), (-108, -27), (-119, -7), (-16.6, -37), (74, -37), (96, -37)], battery=(-53.5, 42.3, -20.7, 39.8),
          dock=56.2, switch=22, buttons=(-43.5, -31.5, -19.5), antenna=(-140.8, -122.2, 21.7, 23.7), seam=True),
 ]
 
@@ -31,9 +33,12 @@ class Plan(Page):
             self.items.append('<line x1="700" y1="120" x2="700" y2="590" stroke="#999" stroke-width="2" stroke-dasharray="8 6"/>')
             self.text(700, 112, "中缝", "s", "#666", "middle")
         for key, label, fill in (("battery", "电池", "#fff1dc"), ("mcu", "主控", "#e8f1ff"), ("left", "左 4067", "#f1ecfb"),
-                                 ("right", "右 4067", "#f1ecfb"), ("charger", "充电板", "#fde8e8")):
+                                 ("right", "右 4067", "#f1ecfb"), ("charger", "充电板", "#fde8e8"), ("diode", "CH213K", "#fde8e8"), ("plug", "电池插头", "#fff1dc")):
             self.rect(v[key], label, fill)
         self.rect(v["antenna"], "", "#d62828", 0)
+        for point in v["magnets"]:
+            x, y = self.at(point)
+            self.items.append(f'<circle cx="{x}" cy="{y}" r="{5 * S}" fill="none" stroke="#999" stroke-width="1.6" stroke-dasharray="5 4"/>')
         self.rect((v["dock"] - 13, v["dock"] + 13, 43, 50), "磁吸口", "#fde8e8")
         self.rect((v["switch"] - 6, v["switch"] + 6, 43, 50), "开关", "#fde8e8")
         for x, label in zip(v["buttons"], ("Select", "Start", "Home")):
@@ -73,9 +78,9 @@ def power(v, sensors, routes):
     p = Plan(f"{v['name']} · 走线 A：电源和主控线束", "从上往下看，按比例绘制，图的下方靠近玩家。先铺这一层。", v, sensors)
     for points, (color, width, shift) in zip(routes, BUNDLES):
         p.lane(points, color, width, shift)
-    rows = [(RED, "磁吸口 1、5 → 充电板 VBUS、GND；电源开关 → 主控 5V。每段都带一根 GND。"),
-            (DARK, "充电板 OUT → 电源开关。"),
-            (ORANGE, "电池两根粗线 → 充电板 BAT+、BAT−。最后接。"),
+    rows = [(RED, "磁吸口 1 → CH213K → 充电板 IN+；磁吸口 5 → IN−；电源开关 → 主控 5V。每段都带一根 GND。"),
+            (DARK, "充电板 BAT+ → 电源开关。从右 4067 上方走。"),
+            (ORANGE, "电池两根粗线 → 对接插头 → 充电板的 BAT+、BAT−。从右 4067 上方走，最后插。"),
             (BLUE, "主线束：右 4067 的 S0～S3、SIG、3V3、H3V3、GND，共 8 根。左 4067 从旁边并进来，它的 SIG 单独一根。"),
             (PURPLE, "磁吸信号：触点 3、4，加上触点 1 的 5V 检测线和 BAT+ 电量检测线，共 4 根细线。"),
             (BROWN, "功能键：Select、Start、Home 各一根，三颗共用一根 GND。")]
@@ -85,7 +90,7 @@ def power(v, sensors, routes):
              "· 红条是主控的天线端，周围 15 mm 内只留焊到主控脚上的线，多余的线不要塞在那里。",
              "· SIG 模拟线与一根 GND 绞在一起，尽量不紧贴 S0～S3。每根线多留 30 mm，方便翻开维修。",
              "· 100k、68k 分压电阻焊在主控这一端；DET 的 10k 焊在磁吸口这一端。",
-             "· 充电板正面朝上，USB-C 朝右，电池插座朝左，一排焊盘朝后。从右往左数，第 1 个是 VBUS，第 8 个是 OUT。"]
+             "· 充电板正面朝上，USB-C 朝右，从外壳右壁露出。虚线圆是底板里的收纳磁铁，右 4067 背面先贴绝缘胶带。"]
     if v["seam"]:
         notes.insert(1, "· 开关的两组线从磁吸触点座下方穿过，那里只有 3.5 mm 高。用 26 AWG 软线，一根挨一根平铺。")
     else:
@@ -98,34 +103,36 @@ def power(v, sensors, routes):
 def signals(v, sensors):
     p = Plan(f"{v['name']} · 走线 B：霍尔信号线", "从上往下看，按比例绘制。每颗霍尔一根绿色 OUT 线，走在传感器板下面。", v, sensors)
     top = v["left"][3]
-    for keys, box in ((LEFT_KEYS, v["left"]), (RIGHT_KEYS, v["right"])):
-        above = sorted((k for k in keys if sensors[k][1] > -4), key=lambda k: sensors[k][0])
-        for i, key in enumerate(above):  # Outer keys take the lower lane, which avoids crossings.
-            x, y = sensors[key]
-            entry = box[0] + (i + 1) * (box[1] - box[0]) / (len(above) + 1)
-            lane = top + 1 + 0.75 * (i if x < entry else len(above) - 1 - i)
-            p.lane([(x, y), (x, lane), (entry, lane), (entry, top)], GREEN, 2.6)
+    above = sorted((k for k in LEFT_KEYS if sensors[k][1] > -4), key=lambda k: sensors[k][0])
+    for i, key in enumerate(above):  # Outer keys take the lower lane, which avoids crossings.
+        x, y = sensors[key]
+        entry = v["left"][0] + (i + 1) * (v["left"][1] - v["left"][0]) / (len(above) + 1)
+        lane = top + 1 + 0.75 * (i if x < entry else len(above) - 1 - i)
+        p.lane([(x, y), (x, lane), (entry, lane), (entry, top)], GREEN, 2.6)
     for key in LEFT_KEYS:
         x, y = sensors[key]
         if y <= -4:
             p.lane([(x, y), (v["left"][1], y)], GREEN, 2.6)
-    front, lane_x = 0, sensors["A"][0] - 4  # Passes to the left of A, then in front of it
-    for key in RIGHT_KEYS:
+    # The right multiplexer lies flat with its channel pads towards the player.
+    x0, x1, y0, _ = v["right"]
+    for i, key in enumerate(RIGHT_KEYS):
         x, y = sensors[key]
-        if y <= -20:
-            q, front = front * 1.6, front + 1
-            p.lane([(x, y), (x, -25 - q), (lane_x - q, -25 - q), (lane_x - q, -13.3 - q * 0.5), (v["right"][0], -13.3 - q * 0.5)], GREEN, 2.6)
-        elif y <= -4:
-            p.lane([(x, y), (v["right"][0], y)], GREEN, 2.6)
+        pad, step = x1 - 2 - i * 2.54, i * 0.42
+        if y > -15:
+            lane = -4.6 - step
+            p.lane([(x, y), (x, lane), (x1 + 0.4 + step, lane), (x1 + 0.4 + step, y0 - 0.4 - step * 0.6), (pad, y0 - 0.4 - step * 0.6), (pad, y0 + 1)], GREEN, 2)
+        else:
+            p.lane([(x, y), (x, y0 - 0.4 - step * 0.6), (pad, y0 - 0.4 - step * 0.6), (pad, y0 + 1)], GREEN, 2)
     p.names()
     p.lines(60, 625, ["· 绿色方块是霍尔，旁边写的是键名和 4067 通道号。从底面焊接时，左右与图相反。",
                       "· 图上没画 H3V3 和 GND：它们在相邻霍尔之间一颗一颗串过去，左右两半各串一条。",
                       "· 左半的 H3V3 从主控旁的 P-MOS 直接取；右半的走主线束。GND 两半都接到主控 GND。",
                       "· 传感器板底面到底板约 6 mm，用 30 AWG 线，焊点不要高于 3 mm。",
                       "· 图上只表示从哪里接到哪里。遇到立柱就绕开，不用严格照着拐弯。",
+                      "· 右 4067 横放，通道脚朝玩家，从右到左是 C0～C15。右半的线从它的右端绕到前边。",
                       "· 每焊好一根，就在 4067 那头贴上通道号标签。",
                       "· 100nF 焊在霍尔旁边，见接线图的图 3。"])
-    p.lines(60, 800, ["键号对照：左半 = 通道号；右半 = 通道号 + 16。校准时 press 后面填的是键号。"], cls="b")
+    p.lines(60, 830, ["键号对照：左半 = 通道号；右半 = 通道号 + 16。校准时 press 后面填的是键号。"], cls="b")
     return p
 
 
